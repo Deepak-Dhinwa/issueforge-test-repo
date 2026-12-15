@@ -8,6 +8,7 @@
     python -m shopkit advance ORDER_ID
     python -m shopkit cancel ORDER_ID
     python -m shopkit report
+    python -m shopkit export FILE.csv
     python -m shopkit low-stock [--threshold N]
 
 The shop file defaults to ./shop.json; set SHOPKIT_FILE or pass --file to change it.
@@ -16,6 +17,7 @@ The shop file defaults to ./shop.json; set SHOPKIT_FILE or pass --file to change
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import sys
 from pathlib import Path
@@ -103,6 +105,25 @@ def cmd_report(book: OrderBook, out) -> int:
     return 0
 
 
+EXPORT_COLUMNS = ["order_id", "created_at", "status", "sku", "name", "qty", "unit_price", "line_total"]
+
+
+def cmd_export(book: OrderBook, path: Path, out) -> int:
+    rows = 0
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(EXPORT_COLUMNS)
+        for o in book.all():
+            for line in o.lines:
+                writer.writerow([
+                    o.id, o.created_at, o.status, line.sku, line.name,
+                    line.qty, line.unit_price, line.line_total,
+                ])
+                rows += 1
+    print(f"wrote {rows} rows to {path}", file=out)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="shopkit", description="Run a small shop from the command line.")
     p.add_argument("--file", default=os.environ.get("SHOPKIT_FILE", "shop.json"))
@@ -133,6 +154,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("report")
 
+    s = sub.add_parser("export")
+    s.add_argument("path")
+
     s = sub.add_parser("low-stock")
     s.add_argument("--threshold", type=int, default=5)
     return p
@@ -155,6 +179,8 @@ def main(argv: list[str] | None = None, out=None) -> int:
             return cmd_orders(book, out)
         if args.command == "report":
             return cmd_report(book, out)
+        if args.command == "export":
+            return cmd_export(book, Path(args.path), out)
         if args.command == "low-stock":
             for prod in inv.low_stock(args.threshold):
                 print(f"{prod.sku:<10} {prod.name:<28} stock {prod.stock}", file=out)
