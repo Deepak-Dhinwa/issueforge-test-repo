@@ -63,7 +63,7 @@ class Cart:
         kind, amount = COUPONS[self.coupon]
         if kind == "percent":
             return round(self.subtotal() * amount / 100, 2)
-        return amount
+        return round(min(amount, self.subtotal()), 2)
 
     def tax(self) -> float:
         return round((self.subtotal() - self.discount()) * TAX_RATE, 2)
