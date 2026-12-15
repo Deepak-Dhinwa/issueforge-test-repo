@@ -11,7 +11,7 @@ def page_count(total_items: int, per_page: int) -> int:
     """How many pages `total_items` fill at `per_page` items each."""
     if per_page < 1:
         raise ValueError("per_page must be at least 1")
-    return total_items // per_page
+    return (total_items + per_page - 1) // per_page
 
 
 def paginate(items: Sequence[T], page: int, per_page: int = 10) -> list[T]:
