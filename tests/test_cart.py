@@ -34,6 +34,15 @@ def test_flat_coupon():
     assert cart.total() == 37.80          # (40 - 5) * 1.08
 
 
+def test_flat_coupon_cannot_make_total_negative():
+    cart = Cart()
+    cart.add("Sticker", 3.00, 1)
+    cart.apply_coupon("FLAT5")
+    assert cart.discount() == 3.00
+    assert cart.tax() == 0.0
+    assert cart.total() == 0.0
+
+
 def test_unknown_coupon_is_rejected():
     with pytest.raises(KeyError):
         Cart().apply_coupon("FREE")
