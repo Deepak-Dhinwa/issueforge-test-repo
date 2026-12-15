@@ -53,6 +53,24 @@ def test_cancel_puts_single_items_back(inventory):
     assert inventory.get("LAMP").stock == 3
 
 
+def test_cancel_restores_full_quantity(inventory):
+    book = OrderBook()
+    original = inventory.get("LAMP").stock
+    order = book.checkout(_cart(inventory, LAMP=3), inventory)
+    assert inventory.get("LAMP").stock == 0
+    book.cancel(order.id, inventory)
+    assert inventory.get("LAMP").stock == original
+
+
+def test_cancel_restores_multi_line_quantities(inventory):
+    book = OrderBook()
+    lamp, tea = inventory.get("LAMP").stock, inventory.get("TEA").stock
+    order = book.checkout(_cart(inventory, LAMP=2, TEA=3), inventory)
+    book.cancel(order.id, inventory)
+    assert inventory.get("LAMP").stock == lamp
+    assert inventory.get("TEA").stock == tea
+
+
 def test_shipped_order_cannot_be_cancelled(inventory):
     book = OrderBook()
     order = book.checkout(_cart(inventory, TEA=1), inventory)

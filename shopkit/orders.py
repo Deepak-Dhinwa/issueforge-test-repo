@@ -67,6 +67,6 @@ class OrderBook:
         if order.status not in CANCELLABLE:
             raise InvalidTransition(f"order {order_id} is {order.status} and cannot be cancelled")
         for line in order.lines:
-            inventory.release(line.sku, 1)
+            inventory.release(line.sku, line.qty)
         order.status = CANCELLED
         return order
