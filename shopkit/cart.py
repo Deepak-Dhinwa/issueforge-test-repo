@@ -19,6 +19,11 @@ class Item:
     name: str
     price: float
     qty: int = 1
+    sku: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.sku:
+            self.sku = self.name
 
 
 @dataclass
@@ -26,19 +31,23 @@ class Cart:
     items: list[Item] = field(default_factory=list)
     coupon: str | None = None
 
-    def add(self, name: str, price: float, qty: int = 1) -> None:
+    def add(self, name: str, price: float, qty: int = 1, sku: str = "") -> None:
         if price < 0:
             raise ValueError("price cannot be negative")
         if qty < 1:
             raise ValueError("qty must be at least 1")
+        key = sku or name
         for item in self.items:
-            if item.name == name:
+            if item.sku == key:
                 item.qty += qty
                 return
-        self.items.append(Item(name, price, qty))
+        self.items.append(Item(name, price, qty, key))
 
-    def remove(self, name: str) -> None:
-        self.items = [i for i in self.items if i.name != name]
+    def add_product(self, product, qty: int = 1) -> None:
+        self.add(product.name, product.price, qty, sku=product.sku)
+
+    def remove(self, sku_or_name: str) -> None:
+        self.items = [i for i in self.items if sku_or_name not in (i.sku, i.name)]
 
     def apply_coupon(self, code: str) -> None:
         if code not in COUPONS:
@@ -55,6 +64,9 @@ class Cart:
         if kind == "percent":
             return round(self.subtotal() * amount / 100, 2)
         return amount
+
+    def tax(self) -> float:
+        return round((self.subtotal() - self.discount()) * TAX_RATE, 2)
 
     def total(self) -> float:
         taxed = (self.subtotal() - self.discount()) * (1 + TAX_RATE)
